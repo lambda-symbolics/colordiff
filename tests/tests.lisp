@@ -127,6 +127,16 @@
             '("+ 1 │ first" "+ 2 │ "))
      "an extra final newline preserves one blank logical row")
     (test-assert
+     (equal (mapcar #'test-row-text
+                    (render-diff :removed-content "x"
+                                 :added-content   (format nil "x~C" #\Return)))
+            '("- 1 │ x" "+ 1 │ x\\r"))
+     "a lone final CR changes the last line")
+    (test-assert
+     (equal (mapcar #'test-row-text (render-source (string #\Return)))
+            '("│ \\r"))
+     "a lone CR is preview content, not a trailing blank line")
+    (test-assert
      (equal (mapcar #'test-row-text newline-only)
             '("+ 1 │ "))
      "a newline-only document contains one blank logical row")))

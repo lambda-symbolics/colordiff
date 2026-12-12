@@ -62,16 +62,14 @@
             do (return))
         (coerce (nreverse lines) 'vector))))
 
-(defun colordiff--prepare-lines (content sanitize-line-function)
-  "Return CONTENT's logical lines after SANITIZE-LINE-FUNCTION."
-  (check-type sanitize-line-function function)
-  (let ((lines (colordiff--split-lines content)))
-    (map 'vector
-         (lambda (line)
-           (let ((sanitized (funcall sanitize-line-function line)))
-             (check-type sanitized string)
-             sanitized))
-         lines)))
+(defun colordiff--prepare-lines (lines sanitize-line-function)
+  "Return logical LINES after applying SANITIZE-LINE-FUNCTION."
+  (map 'vector
+       (lambda (line)
+         (let ((sanitized (funcall sanitize-line-function line)))
+           (check-type sanitized string)
+           sanitized))
+       lines))
 
 (defun colordiff--lines-source (lines)
   "Join vector LINES with LF delimiters for syntax highlighting."

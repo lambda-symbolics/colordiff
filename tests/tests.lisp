@@ -143,15 +143,27 @@
 
 (defun test-no-change ()
   "Test equal before-and-after documents report no textual change."
-  (let ((rows
-          (render-diff
-           :removed-content    (format nil "same~%")
-           :added-content      (format nil "same~%")
-           :syntax-highlight-p nil)))
+  (dolist (old (list (format nil "same~%") (format nil "same~C~%" #\Return)))
+    (let* ((sanitized 0)
+           (spans     0)
+           (rows
+             (render-diff
+              :removed-content old
+              :added-content   (format nil "same~%")
+              :syntax-language ':common-lisp
+              :sanitize-line-function (lambda (line) (incf sanitized) line)
+              :span-function (lambda (role text) (incf spans) (make-span role text)))))
+      (test-assert
+       (and (zerop sanitized) (= 1 spans) (= 1 (length rows))
+            (test-find-span ':context "no textual change" (first rows)))
+       "equal logical lines need no display preparation and only one span")))
+  (let ((rows (render-diff :removed-content (format nil "/*~%old~%*/")
+                           :added-content   (format nil "/*~%new~%*/")
+                           :syntax-language ':c)))
     (test-assert
-     (and (= 1 (length rows))
-          (test-find-span ':context "no textual change" (first rows)))
-     "equal documents render one semantic no-change row")))
+     (and (test-find-span ':syntax-comment "old" (second rows))
+          (test-find-span ':syntax-comment "new" (third rows)))
+     "changed lines inherit syntax from the common prefix")))
 
 (defun test-bounds ()
   "Test independent removed and added line bounds and elisions."

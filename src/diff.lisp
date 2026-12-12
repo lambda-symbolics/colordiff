@@ -94,6 +94,10 @@ OLD-START-LINE and NEW-START-LINE number the first line of each side."
            :content-spans
            (list (funcall span-function ':elision message)))))))))
 
+(defun colordiff--no-change-rows (span-function)
+  "Render the single context row for equal logical documents."
+  (list (list (funcall span-function ':context "no textual change"))))
+
 (defun render-diff
     (&key removed-content added-content
           removed-start-line added-start-line
@@ -122,48 +126,45 @@ SPAN-FUNCTION from a semantic role and display text."
   (check-type line-limit (integer 1))
   (check-type sanitize-line-function function)
   (check-type span-function function)
+  (when (string= (or removed-content "") (or added-content ""))
+    (return-from render-diff (colordiff--no-change-rows span-function)))
   (let* ((effective-removed-start
            (or removed-start-line added-start-line 1))
          (effective-added-start
            (or added-start-line removed-start-line 1))
-         (old-source (or removed-content ""))
-         (new-source (or added-content ""))
-         (old-lines  (colordiff--split-lines old-source))
-         (new-lines  (colordiff--split-lines new-source))
-         (old-display-lines
-           (colordiff--prepare-lines old-source sanitize-line-function))
-         (new-display-lines
-           (colordiff--prepare-lines new-source sanitize-line-function))
-         (old-highlighted
-           (and syntax-highlight-p
-                (plusp (length old-display-lines))
-                (highlight-lines
-                 (colordiff--lines-source old-display-lines)
-                 :language      syntax-language
-                 :pathname      source-path
-                 :span-function span-function)))
-         (new-highlighted
-           (and syntax-highlight-p
-                (plusp (length new-display-lines))
-                (highlight-lines
-                 (colordiff--lines-source new-display-lines)
-                 :language      syntax-language
-                 :pathname      source-path
-                 :span-function span-function)))
-         (prefix-length
-           (colordiff--common-prefix-length old-lines new-lines))
-         (suffix-length
-           (colordiff--common-suffix-length
-            old-lines new-lines prefix-length))
-         (width
-           (colordiff--line-number-width
-            old-lines
-            new-lines
-            :old-start-line effective-removed-start
-            :new-start-line effective-added-start)))
-    (if (and (= prefix-length (length old-lines))
-             (= prefix-length (length new-lines)))
-        (list (list (funcall span-function ':context "no textual change")))
+         (old-lines (colordiff--split-lines (or removed-content "")))
+         (new-lines (colordiff--split-lines (or added-content "")))
+         (prefix-length (colordiff--common-prefix-length old-lines new-lines)))
+    (when (= prefix-length (length old-lines) (length new-lines))
+      (return-from render-diff (colordiff--no-change-rows span-function)))
+    (let* ((suffix-length
+             (colordiff--common-suffix-length old-lines new-lines prefix-length))
+           (old-display-lines
+             (colordiff--prepare-lines old-lines sanitize-line-function))
+           (new-display-lines
+             (colordiff--prepare-lines new-lines sanitize-line-function))
+           (old-highlighted
+             (and syntax-highlight-p
+                  (plusp (length old-display-lines))
+                  (highlight-lines
+                   (colordiff--lines-source old-display-lines)
+                   :language      syntax-language
+                   :pathname      source-path
+                   :span-function span-function)))
+           (new-highlighted
+             (and syntax-highlight-p
+                  (plusp (length new-display-lines))
+                  (highlight-lines
+                   (colordiff--lines-source new-display-lines)
+                   :language      syntax-language
+                   :pathname      source-path
+                   :span-function span-function)))
+           (width
+             (colordiff--line-number-width
+              old-lines
+              new-lines
+              :old-start-line effective-removed-start
+              :new-start-line effective-added-start)))
         (let ((removed (subseq old-display-lines
                                prefix-length
                                (- (length old-lines) suffix-length)))

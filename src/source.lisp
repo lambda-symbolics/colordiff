@@ -4,7 +4,8 @@
 
 (defun colordiff--source-lines (content sanitize-line-function)
   "Return CONTENT's sanitized logical lines without trailing blank lines."
-  (let* ((lines (colordiff--prepare-lines content sanitize-line-function))
+  (let* ((lines (colordiff--prepare-lines (colordiff--split-lines content)
+                                          sanitize-line-function))
          (end   (length lines)))
     (loop while (and (plusp end)
                      (zerop (length (aref lines (1- end)))))
